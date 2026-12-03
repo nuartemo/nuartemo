@@ -1,4 +1,9 @@
-export type Role = 'supervisor' | 'admin' | 'bolsista' | 'unauthorized';
+export type Role =
+    | 'admin'
+    | 'supervisor'
+    | 'bolsista'
+    | 'estudante'
+    | 'unauthorized';
 export type Permission =
     | 'overview'
     | 'keys'
@@ -74,7 +79,14 @@ export interface Reservation {
     registration: string;
     startsAt: string;
     endsAt: string;
-    status: 'approved' | 'checked_out' | 'returned' | 'cancelled';
+    status:
+        | 'pending'
+        | 'approved'
+        | 'rejected'
+        | 'checked_out'
+        | 'returned'
+        | 'cancelled'
+        | 'expired';
     purpose: string;
     checkedOutAt: string | null;
     returnedAt: string | null;

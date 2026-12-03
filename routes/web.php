@@ -1,5 +1,13 @@
 <?php
 
+use App\Http\Controllers\Api\AccessRulesController;
+use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\KeyController;
+use App\Http\Controllers\Api\MeController;
+use App\Http\Controllers\Api\MovementController;
+use App\Http\Controllers\Api\ReservationController;
+use App\Http\Controllers\Api\SpaceController;
+use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\PublicEventController;
@@ -10,7 +18,9 @@ Route::view('/', 'pages.home')->name('home');
 
 Route::get('/eventos', [PublicEventController::class, 'index'])->name('events.public');
 Route::get('/eventos/feed', [PublicEventController::class, 'feed'])->name('events.feed');
-Route::get('/painel-chaves', [SuapLoginController::class, 'keyPanel'])->name('key-panel');
+Route::get('/painel-chaves', [SuapLoginController::class, 'keyPanel'])
+    ->middleware(['auth', 'active'])
+    ->name('key-panel');
 Route::get('/auth/suap/callback', [SuapLoginController::class, 'callback'])->name('suap.callback');
 
 Route::middleware('guest')->group(function (): void {
@@ -22,11 +32,54 @@ Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
 
-Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): void {
+Route::middleware(['auth', 'active', 'can:manage-events'])->prefix('admin')->name('admin.')->group(function (): void {
     Route::resource('eventos', EventController::class)
         ->parameters(['eventos' => 'event'])
         ->only(['index', 'store', 'update', 'destroy'])
         ->names('events');
+});
+
+/*
+ * API do painel de chaves: sessão web (cookie + CSRF), autorização por Policies.
+ */
+Route::middleware(['auth', 'active'])->prefix('api/v1')->name('api.')->group(function (): void {
+    Route::get('/me', [MeController::class, 'show'])->name('me');
+    Route::get('/dashboard', [DashboardController::class, 'show'])->name('dashboard');
+
+    Route::get('/spaces', [SpaceController::class, 'index'])->name('spaces.index');
+    Route::get('/spaces/{space}', [SpaceController::class, 'show'])->name('spaces.show');
+    Route::get('/keys', [KeyController::class, 'index'])->name('keys.index');
+    Route::get('/keys/{key}', [KeyController::class, 'show'])->name('keys.show');
+    Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
+    Route::get('/reservations/{reservation}', [ReservationController::class, 'show'])->name('reservations.show');
+    Route::get('/movements', [MovementController::class, 'index'])->name('movements.index');
+    Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
+    Route::get('/settings/access-rules', [AccessRulesController::class, 'show'])->name('settings.access-rules.show');
+
+    Route::middleware('throttle:panel-writes')->group(function (): void {
+        Route::post('/spaces', [SpaceController::class, 'store'])->name('spaces.store');
+        Route::patch('/spaces/{space}', [SpaceController::class, 'update'])->name('spaces.update');
+        Route::post('/spaces/{space}/archive', [SpaceController::class, 'archive'])->name('spaces.archive');
+
+        Route::post('/keys', [KeyController::class, 'store'])->name('keys.store');
+        Route::patch('/keys/{key}', [KeyController::class, 'update'])->name('keys.update');
+        Route::post('/keys/{key}/archive', [KeyController::class, 'archive'])->name('keys.archive');
+        Route::put('/keys/{key}/block', [KeyController::class, 'updateBlock'])->name('keys.block');
+
+        Route::post('/reservations', [ReservationController::class, 'store'])->name('reservations.store');
+        Route::patch('/reservations/{reservation}', [ReservationController::class, 'update'])->name('reservations.update');
+        Route::post('/reservations/{reservation}/approve', [ReservationController::class, 'approve'])->name('reservations.approve');
+        Route::post('/reservations/{reservation}/reject', [ReservationController::class, 'reject'])->name('reservations.reject');
+        Route::post('/reservations/{reservation}/checkout', [ReservationController::class, 'checkout'])->name('reservations.checkout');
+        Route::post('/reservations/{reservation}/return', [ReservationController::class, 'returnKey'])->name('reservations.return');
+        Route::post('/reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])->name('reservations.cancel');
+
+        Route::patch('/users/{user}/role', [UserController::class, 'updateRole'])->name('users.role');
+        Route::patch('/users/{user}/access', [UserController::class, 'updateAccess'])->name('users.access');
+
+        Route::put('/settings/access-rules', [AccessRulesController::class, 'update'])->name('settings.access-rules.update');
+    });
 });
 
 $institutionalPages = [

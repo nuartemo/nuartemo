@@ -4,7 +4,7 @@ import { AccessDenied, ErrorState, LoadingState } from '../components/States';
 import { OperationDialog } from '../components/OperationDialog';
 import type { OperationKind } from '../components/OperationDialog';
 import { PendingNotice } from '../components/PendingNotice';
-import { can, canView } from '../permissions/access';
+import { can, canView, roleRank } from '../permissions/access';
 import type {
     DashboardSnapshot,
     KeyService,
@@ -25,12 +25,6 @@ const titles: Record<View, string> = {
     team: 'Equipe',
     settings: 'Configurações',
     management: 'Gestão',
-};
-const rank: Record<Role, number> = {
-    unauthorized: 0,
-    bolsista: 1,
-    admin: 2,
-    supervisor: 3,
 };
 export function Dashboard({
     role,
@@ -56,7 +50,7 @@ export function Dashboard({
     } | null>(null);
     const allowed = can(role, 'overview');
     const sessionRole = state.data?.currentUser.role ?? role;
-    const effectiveRole = rank[sessionRole] < rank[role] ? sessionRole : role;
+    const effectiveRole = roleRank[sessionRole] < roleRank[role] ? sessionRole : role;
     const visibleView = canView(effectiveRole, view) ? view : 'overview';
     useEffect(() => {
         if (!allowed) return;

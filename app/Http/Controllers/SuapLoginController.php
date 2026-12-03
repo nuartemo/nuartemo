@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
@@ -21,19 +22,15 @@ class SuapLoginController extends Controller
 
     public function redirect(Request $request): RedirectResponse
     {
-        return $this->authorize($request, forKeyPanel: false);
+        return $this->startAuthorization($request);
     }
 
-    public function keyPanel(Request $request): Response|RedirectResponse
+    public function keyPanel(): Response
     {
-        if ($request->session()->has('suap.key_panel_identifier')) {
-            return response()->view('pages.key-panel')->header('Cache-Control', 'private, no-store');
-        }
-
-        return $this->authorize($request, forKeyPanel: true);
+        return response()->view('pages.key-panel')->header('Cache-Control', 'private, no-store');
     }
 
-    private function authorize(Request $request, bool $forKeyPanel): RedirectResponse
+    private function startAuthorization(Request $request): RedirectResponse
     {
         abort_unless(config('services.suap.enabled'), 404);
 
@@ -43,7 +40,6 @@ class SuapLoginController extends Controller
             'state' => $state,
             'verifier' => $verifier,
             'expires_at' => now()->addMinutes(10)->timestamp,
-            'for_key_panel' => $forKeyPanel,
         ]);
 
         return redirect()->away(self::AUTHORIZE_URL.'?'.http_build_query([
@@ -65,7 +61,7 @@ class SuapLoginController extends Controller
         $state = $request->query('state');
         $code = $request->query('code');
 
-        $retry = ($attempt['for_key_panel'] ?? false) ? 'key-panel' : 'suap.redirect';
+        $retry = 'suap.redirect';
 
         if (! $attempt || $attempt['expires_at'] <= now()->timestamp ||
             ! is_string($state) || ! hash_equals($attempt['state'], $state)) {
@@ -111,23 +107,41 @@ class SuapLoginController extends Controller
 
         $identifier = strtoupper(trim($identifier));
 
-        if ($attempt['for_key_panel'] ?? false) {
-            $request->session()->regenerate();
-            $request->session()->put('suap.key_panel_identifier', $identifier);
-
-            return to_route('key-panel');
+        if (! preg_match('/\A[A-Z0-9]{1,64}\z/', $identifier)) {
+            return $this->failed('O SUAP não retornou uma identificação válida.', $retry);
         }
 
-        $user = User::query()->where('suap_identifier', $identifier)->first();
+        // O vínculo é sempre pelo identificador SUAP, nunca pelo e-mail. Contas novas
+        // entram como estudante; cargos só mudam pela gestão de equipe.
+        $user = User::query()->firstOrCreate(
+            ['suap_identifier' => $identifier],
+            ['name' => $this->displayName($profile->json(), $identifier), 'role' => Role::Estudante],
+        );
 
-        if (! $user) {
-            return $this->failed('Esta conta SUAP ainda não tem acesso ao NUARTE.', $retry);
+        if (! $user->hasActiveAccess()) {
+            return $this->failed('Seu acesso ao NUARTE está suspenso ou desativado. Procure a coordenação.', $retry);
         }
 
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('admin.events.index', absolute: false));
+        return redirect()->intended(route('key-panel', absolute: false));
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $profile
+     */
+    private function displayName(?array $profile, string $identifier): string
+    {
+        foreach (['nome_usual', 'nome_social', 'nome', 'nome_registro'] as $field) {
+            $value = $profile[$field] ?? null;
+
+            if (is_string($value) && trim($value) !== '') {
+                return mb_substr(trim($value), 0, 255);
+            }
+        }
+
+        return $identifier;
     }
 
     private function callbackUrl(): string

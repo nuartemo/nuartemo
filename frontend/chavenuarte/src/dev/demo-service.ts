@@ -8,7 +8,12 @@ import type {
     ServiceEvent,
     TeamMember,
 } from '../types/domain';
-import { can, canManageMember } from '../permissions/access';
+import {
+    assignableRoles,
+    can,
+    canManageMember,
+    roleRank,
+} from '../permissions/access';
 import { addMinutes, localNow, parseLocal } from '../services/date-time';
 import { blockApplies, keyStatus, memberStatus } from '../services/selectors';
 import { enforceRules, validateBlock, validateRules } from '../services/rules';
@@ -183,26 +188,16 @@ export function createDemoService(
                 throw new Error(
                     'Você não pode alterar pessoas de nível superior.',
                 );
-            if (
-                !['supervisor', 'admin', 'bolsista', 'unauthorized'].includes(
-                    action.role,
-                )
-            )
+            if (!Object.hasOwn(roleRank, action.role))
                 throw new Error('Cargo inválido.');
-            if (
-                user.role === 'admin' &&
-                !['bolsista', 'unauthorized'].includes(action.role)
-            )
+            if (!assignableRoles(user.role).includes(action.role))
                 throw new Error(
-                    'Administradores só podem conceder ou remover o cargo de bolsista.',
+                    'Supervisores só podem conceder os cargos de estudante ou bolsista.',
                 );
-            const rank: Record<Role, number> = {
-                unauthorized: 0,
-                bolsista: 1,
-                admin: 2,
-                supervisor: 3,
-            };
-            if (target.id === user.id && rank[action.role] > rank[user.role])
+            if (
+                target.id === user.id &&
+                roleRank[action.role] > roleRank[user.role]
+            )
                 throw new Error(
                     'Você não pode aumentar seus próprios privilégios.',
                 );
@@ -227,11 +222,11 @@ export function createDemoService(
             if (
                 !candidate.team.some(
                     (member) =>
-                        member.role === 'supervisor' &&
+                        member.role === 'admin' &&
                         memberStatus(member, now()) === 'active',
                 )
             )
-                throw new Error('Mantenha pelo menos um supervisor ativo.');
+                throw new Error('Mantenha pelo menos um administrador ativo.');
         } else {
             if (!can(user.role, 'manageKeys'))
                 throw new Error('Você não pode gerenciar chaves.');

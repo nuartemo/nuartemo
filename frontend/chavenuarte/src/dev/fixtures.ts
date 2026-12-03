@@ -3,7 +3,7 @@ import { addMinutes, localNow } from '../services/date-time';
 import { unrestrictedRules } from '../services/rules';
 export function createDemoSnapshot(
     now = new Date(),
-    role: Role = 'supervisor',
+    role: Role = 'admin',
 ): DashboardSnapshot {
     const current = localNow(now);
     const team: TeamMember[] = [
@@ -12,7 +12,7 @@ export function createDemoSnapshot(
             name: 'Alex Oliveira',
             registration: 'DEMO-001',
             photoUrl: null,
-            role: 'supervisor',
+            role: 'admin',
             status: 'active',
             suspendedUntil: null,
             shift: 'Manhã e tarde',
@@ -22,7 +22,7 @@ export function createDemoSnapshot(
             name: 'Marina Costa',
             registration: 'DEMO-002',
             photoUrl: null,
-            role: 'admin',
+            role: 'supervisor',
             status: 'active',
             suspendedUntil: null,
             shift: 'Manhã',

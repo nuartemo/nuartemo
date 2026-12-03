@@ -79,7 +79,7 @@ try {
     <?php endforeach; ?>
 </head>
 <body>
-    <div id="chavenuarte-v2-root" data-panel-url="<?= e(route('key-panel')) ?>" data-suap-identifier="<?= e(session('suap.key_panel_identifier')) ?>">
+    <div id="chavenuarte-v2-root" data-panel-url="<?= e(route('key-panel')) ?>" data-api-base="<?= e(url('/').'/') ?>" data-logout-url="<?= e(route('logout')) ?>">
         <main class="asset-state" aria-live="polite">
             <h1><?= $panelAssetsReady ? 'Abrindo ChaveNUARTE' : 'Interface temporariamente indisponível' ?></h1>
             <p><?= $panelAssetsReady ? 'Aguarde o carregamento da interface.' : 'Os arquivos da interface não estão disponíveis. Informe a equipe responsável.' ?></p>

@@ -21,8 +21,7 @@ Site institucional e agenda do NUARTE, migrados para Laravel 13 com autenticaç�
 
    - `DB_PASSWORD`
    - `DB_ROOT_PASSWORD`
-   - `ADMIN_EMAIL`
-   - `ADMIN_PASSWORD`
+   - `ADMIN_SUAP_IDENTIFIER` (matrícula SUAP do primeiro administrador)
 
    Em produção com HTTPS, configure também `SESSION_SECURE_COOKIE=true`.
 
@@ -82,13 +81,13 @@ LOG_LEVEL=info
 
 Gere a `APP_KEY` uma vez com `php artisan key:generate --show` em um checkout com as dependências instaladas e mantenha o mesmo valor entre deploys. Insira a chave e as credenciais diretamente no painel. O MySQL é fornecido pela infraestrutura e o CapRover usa somente o contêiner da aplicação.
 
-Na inicialização, o contêiner aguarda o MySQL e aplica as migrations antes de iniciar o Apache. Após o primeiro deploy, verifique `/up`, a página inicial e a agenda pelo domínio HTTPS. Para criar a conta inicial do painel, configure `ADMIN_NAME`, `ADMIN_EMAIL` e `ADMIN_PASSWORD` temporariamente e execute no contêiner:
+Na inicialização, o contêiner aguarda o MySQL e aplica as migrations antes de iniciar o Apache. Após o primeiro deploy, verifique `/up`, a página inicial e a agenda pelo domínio HTTPS. O acesso é sempre pelo SUAP: quem entra pela primeira vez vira estudante, e a equipe promove pela tela Equipe. Para criar o primeiro administrador, configure `ADMIN_NAME` e `ADMIN_SUAP_IDENTIFIER` e execute no contêiner:
 
 ```bash
 php artisan db:seed --class=AdminUserSeeder --force --no-interaction
 ```
 
-Remova `ADMIN_PASSWORD` do painel após criar a conta. A versão atual não dispara tarefas em fila e pode operar sem um worker.
+Em emergência (por exemplo, sem nenhum administrador ativo), `php artisan usuarios:cargo MATRICULA admin` define o cargo diretamente. Reservas aprovadas sem retirada expiram ao fim do período; isso é aplicado nas consultas do painel e também por `php artisan reservations:expire`, que o agendador do Laravel executa a cada minuto se `schedule:run` estiver no cron. A versão atual não dispara tarefas em fila e pode operar sem um worker.
 
 O Laravel gera o token CSRF por sessão. Os formulários internos de login, logout e manutenção de eventos enviam o campo `_token` via `@csrf`. Para requisições JavaScript que alterem dados na própria aplicação, use o valor da meta tag `csrf-token` no cabeçalho `X-CSRF-TOKEN`. A `APP_KEY` protege os cookies e deve permanecer estável entre deploys. [Proteção CSRF no Laravel](https://laravel.com/docs/13.x/csrf)
 

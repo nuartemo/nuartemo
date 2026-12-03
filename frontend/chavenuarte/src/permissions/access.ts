@@ -1,21 +1,32 @@
 import type { Permission, Role, TeamMember, View } from '../types/domain';
 const common: Permission[] = ['overview', 'keys', 'movements', 'operate'];
+const managers: Permission[] = [
+    ...common,
+    'manageKeys',
+    'manageTeam',
+    'manageSettings',
+];
+// Hierarquia homologada: estudante < bolsista < supervisor < administrador.
+// O backend decide cada requisição; aqui só se orienta a interface.
 const permissions: Record<Role, readonly Permission[]> = {
-    supervisor: [
-        ...common,
-        'manageKeys',
-        'manageTeam',
-        'manageSettings',
-        'supervise',
-    ],
-    admin: [...common, 'manageKeys', 'manageTeam', 'manageSettings'],
+    admin: [...managers, 'supervise'],
+    supervisor: managers,
     bolsista: common,
+    estudante: ['overview', 'keys'],
     unauthorized: [],
 };
+export const roleRank: Record<Role, number> = {
+    unauthorized: -1,
+    estudante: 0,
+    bolsista: 1,
+    supervisor: 2,
+    admin: 3,
+};
 export const roleLabels: Record<Role, string> = {
-    supervisor: 'Supervisor',
     admin: 'Administrador',
+    supervisor: 'Supervisor',
     bolsista: 'Bolsista',
+    estudante: 'Estudante',
     unauthorized: 'Sem permissão',
 };
 export function can(role: Role, permission: Permission): boolean {
@@ -24,11 +35,19 @@ export function can(role: Role, permission: Permission): boolean {
         permissions[role].includes(permission)
     );
 }
+/** Cargos que a pessoa pode atribuir; "unauthorized" representa desativar. */
+export function assignableRoles(actor: Role): Role[] {
+    if (actor === 'admin')
+        return ['admin', 'supervisor', 'bolsista', 'estudante', 'unauthorized'];
+    if (actor === 'supervisor')
+        return ['bolsista', 'estudante', 'unauthorized'];
+    return [];
+}
 export function canManageMember(actor: Role, target: TeamMember): boolean {
     return (
-        actor === 'supervisor' ||
-        (actor === 'admin' &&
-            (target.role === 'bolsista' || target.role === 'unauthorized'))
+        actor === 'admin' ||
+        (actor === 'supervisor' &&
+            ['estudante', 'bolsista', 'unauthorized'].includes(target.role))
     );
 }
 export const navigation: {

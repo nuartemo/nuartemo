@@ -127,6 +127,10 @@ export function Layout({
                     </ol>
                 </nav>
                 <div className="header-actions">
+                    <a className="button button-secondary site-link" href="/" title="Voltar ao site do NUARTE">
+                        <Icon name="chevronLeft" />
+                        <span>Voltar ao site</span>
+                    </a>
                     <ThemeToggle />
                     <div className="profile">
                         {user ? <UserAvatar user={user} /> : (

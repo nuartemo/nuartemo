@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { canManageMember, roleLabels } from '../permissions/access';
+import {
+    assignableRoles,
+    canManageMember,
+    roleLabels,
+    roleRank,
+} from '../permissions/access';
 import { EmptyState } from '../components/States';
 import { Icon } from '../components/Icon';
 import { UserAvatar } from '../components/UserAvatar';
@@ -157,22 +162,14 @@ function TeamEditor({
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
     const actor = snapshot.currentUser;
-    const options =
-        actor.role === 'supervisor'
-            ? Object.entries(roleLabels)
-            : Object.entries(roleLabels).filter(([value]) =>
-                  ['bolsista', 'unauthorized'].includes(value),
-              );
+    const options = assignableRoles(actor.role).map(
+        (value) => [value, roleLabels[value]] as const,
+    );
     const revoking =
         action === 'revoke' || (action === 'role' && role === 'unauthorized');
     const suspending = action.startsWith('suspend');
-    const ranks: Record<Role, number> = {
-        unauthorized: 0,
-        bolsista: 1,
-        admin: 2,
-        supervisor: 3,
-    };
-    const demoting = action === 'role' && ranks[role] < ranks[member.role];
+    const demoting =
+        action === 'role' && roleRank[role] < roleRank[member.role];
     return (
         <Dialog
             title={`Gerenciar acesso: ${member.name}`}

@@ -48,9 +48,21 @@ class EventManagementTest extends TestCase
         $this->assertDatabaseCount('events', 1);
     }
 
-    public function test_authenticated_user_can_create_update_and_delete_an_event(): void
+    public function test_students_and_bolsistas_cannot_manage_events(): void
     {
-        $user = User::factory()->create();
+        $event = Event::query()->create($this->validPayload());
+
+        foreach ([User::factory()->create(), User::factory()->bolsista()->create()] as $user) {
+            $this->actingAs($user)->get('/admin/eventos')->assertForbidden();
+            $this->actingAs($user)->delete("/admin/eventos/{$event->id}")->assertForbidden();
+        }
+
+        $this->assertDatabaseCount('events', 1);
+    }
+
+    public function test_manager_can_create_update_and_delete_an_event(): void
+    {
+        $user = User::factory()->supervisor()->create();
 
         $this->actingAs($user)
             ->post('/admin/eventos', $this->validPayload())
@@ -82,7 +94,7 @@ class EventManagementTest extends TestCase
 
     public function test_event_input_is_validated(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->supervisor()->create();
 
         $this->actingAs($user)
             ->from('/admin/eventos')

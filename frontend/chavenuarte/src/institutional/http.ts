@@ -8,6 +8,22 @@ const messages: Record<number, string> = {
     422: 'Os dados enviados não foram aceitos. Revise os campos.',
 };
 
+// Prefer the server's own explanation for 403/409/422 (validated Portuguese text).
+async function serverMessage(response: Response): Promise<string | null> {
+    if (![403, 409, 422, 429].includes(response.status) ||
+        !response.headers.get('content-type')?.includes('application/json')) return null;
+    try {
+        const body: unknown = await response.json();
+        if (typeof body !== 'object' || body === null) return null;
+        const { errors, message } = body as { errors?: Record<string, unknown>; message?: unknown };
+        const first = errors && Object.values(errors).flat().find((item) => typeof item === 'string');
+        if (typeof first === 'string') return first;
+        return typeof message === 'string' && message.trim() ? message : null;
+    } catch {
+        return null;
+    }
+}
+
 // Transport only: no route is assumed or enabled here. Pass an observed URL
 // relative to the application's root only after its backend contract exists.
 export function createInstitutionalHttp(base: URL, fetcher: typeof fetch = fetch) {
@@ -37,7 +53,7 @@ export function createInstitutionalHttp(base: URL, fetcher: typeof fetch = fetch
             ...(method !== 'GET' && options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
         });
         if (!response.ok) throw new InstitutionalHttpError(response.status,
-            messages[response.status] ?? 'Não foi possível concluir a operação institucional.');
+            await serverMessage(response) ?? messages[response.status] ?? 'Não foi possível concluir a operação institucional.');
         if (response.redirected || !response.headers.get('content-type')?.includes('application/json'))
             throw new InstitutionalHttpError(0, 'O servidor não retornou o contrato JSON esperado.');
         return response.json();

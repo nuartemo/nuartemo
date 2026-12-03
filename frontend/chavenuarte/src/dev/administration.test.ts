@@ -32,7 +32,7 @@ const draft = (): KeyDraft => ({
 });
 const access = (
     userId: number,
-    role: 'admin' | 'supervisor' | 'bolsista' | 'unauthorized',
+    role: 'admin' | 'supervisor' | 'bolsista' | 'estudante' | 'unauthorized',
     status: 'active' | 'suspended' | 'revoked' = 'active',
     suspendedUntil: string | null = null,
 ): AdminAction => ({
@@ -224,27 +224,27 @@ describe('gestão administrativa e janela de desfazer', () => {
             'Cancele',
         );
     });
-    it('supervisor promove e rebaixa usuários, incluindo administradores', async () => {
+    it('administrador promove e rebaixa usuários, incluindo supervisores', async () => {
         const service = make();
-        await finish(service.stageAdmin(access(3, 'admin')));
+        await finish(service.stageAdmin(access(3, 'supervisor')));
         await vi.advanceTimersByTimeAsync(5000);
-        expect((await finish(service.load())).team[2].role).toBe('admin');
+        expect((await finish(service.load())).team[2].role).toBe('supervisor');
         await finish(service.stageAdmin(access(3, 'bolsista')));
         await vi.advanceTimersByTimeAsync(5000);
         expect((await finish(service.load())).team[2].role).toBe('bolsista');
-        await finish(service.stageAdmin(access(2, 'supervisor')));
+        await finish(service.stageAdmin(access(2, 'admin')));
         await vi.advanceTimersByTimeAsync(5000);
-        expect((await finish(service.load())).team[1].role).toBe('supervisor');
+        expect((await finish(service.load())).team[1].role).toBe('admin');
     });
-    it('administrador só gerencia bolsistas e perfis sem acesso', async () => {
-        const service = make({ role: 'admin' });
-        await reject(service.stageAdmin(access(3, 'admin')), 'só podem');
+    it('supervisor só gerencia estudantes, bolsistas e perfis sem acesso', async () => {
+        const service = make({ role: 'supervisor' });
+        await reject(service.stageAdmin(access(3, 'supervisor')), 'só podem');
         await reject(
             service.stageAdmin(access(1, 'unauthorized', 'revoked')),
             'nível superior',
         );
         await reject(
-            service.stageAdmin(access(2, 'supervisor')),
+            service.stageAdmin(access(2, 'admin')),
             'nível superior',
         );
         const staged = await finish(
@@ -253,22 +253,22 @@ describe('gestão administrativa e janela de desfazer', () => {
         expect(staged.team[2].role).toBe('unauthorized');
     });
     it.each<AdminAction>([
-        access(1, 'admin'),
+        access(1, 'supervisor'),
         access(1, 'unauthorized', 'revoked'),
-        access(1, 'supervisor', 'suspended'),
-        access(1, 'supervisor', 'suspended', '2026-11-15T10:00'),
-    ])('protege o último supervisor ativo: %j', async (action) => {
-        await reject(make().stageAdmin(action), 'supervisor ativo');
+        access(1, 'admin', 'suspended'),
+        access(1, 'admin', 'suspended', '2026-11-15T10:00'),
+    ])('protege o último administrador ativo: %j', async (action) => {
+        await reject(make().stageAdmin(action), 'administrador ativo');
     });
-    it('permite rebaixamento próprio com outro supervisor, mas impede autopromoção posterior', async () => {
+    it('permite rebaixamento próprio com outro administrador, mas impede autopromoção posterior', async () => {
         const initial = createDemoSnapshot(new Date());
-        initial.team[1].role = 'supervisor';
+        initial.team[1].role = 'admin';
         const service = make({ initial });
-        await finish(service.stageAdmin(access(1, 'admin')));
+        await finish(service.stageAdmin(access(1, 'supervisor')));
         await vi.advanceTimersByTimeAsync(5000);
-        expect((await finish(service.load())).currentUser.role).toBe('admin');
+        expect((await finish(service.load())).currentUser.role).toBe('supervisor');
         await reject(
-            service.stageAdmin(access(1, 'supervisor')),
+            service.stageAdmin(access(1, 'admin')),
             'nível superior',
         );
     });
@@ -322,7 +322,7 @@ describe('gestão administrativa e janela de desfazer', () => {
     it('bolsista não altera equipe, chaves ou configurações', async () => {
         const service = make({ role: 'bolsista' });
         await reject(
-            service.stageAdmin(access(4, 'admin')),
+            service.stageAdmin(access(4, 'supervisor')),
             'gerenciar a equipe',
         );
         await reject(

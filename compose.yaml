@@ -24,8 +24,7 @@ services:
       CACHE_STORE: database
       QUEUE_CONNECTION: database
       ADMIN_NAME: "${ADMIN_NAME:-Administrador}"
-      ADMIN_EMAIL: "${ADMIN_EMAIL:-}"
-      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
+      ADMIN_SUAP_IDENTIFIER: "${ADMIN_SUAP_IDENTIFIER:-}"
       SUAP_CLIENT_ID: "${SUAP_CLIENT_ID:-}"
       SUAP_CLIENT_SECRET: "${SUAP_CLIENT_SECRET:-}"
       SUAP_SCOPE: "${SUAP_SCOPE:-}"
