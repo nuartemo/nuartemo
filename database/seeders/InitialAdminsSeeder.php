@@ -2,14 +2,15 @@
 
 namespace Database\Seeders;
 
-use App\Enums\AccessStatus;
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
  * Administradores iniciais do NUARTE, vinculados pela matrícula SUAP.
- * Idempotente: rodar de novo só reafirma cargo e acesso ativo.
+ * Roda a cada deploy: cria a conta ou garante o cargo de administrador
+ * (inclusive se a pessoa já entrou antes como estudante), sem mexer na
+ * situação de acesso definida pelo painel.
  */
 class InitialAdminsSeeder extends Seeder
 {
@@ -25,7 +26,7 @@ class InitialAdminsSeeder extends Seeder
         foreach (self::ADMINS as $admin) {
             User::query()->updateOrCreate(
                 ['suap_identifier' => $admin['suap_identifier']],
-                ['name' => $admin['name'], 'role' => Role::Admin, 'access_status' => AccessStatus::Active, 'suspended_until' => null],
+                ['name' => $admin['name'], 'role' => Role::Admin],
             );
         }
     }

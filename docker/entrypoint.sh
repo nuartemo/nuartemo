@@ -24,4 +24,8 @@ fi
 
 php artisan migrate --force --no-interaction
 
+# Dados iniciais (admin e chaves). Idempotente: roda a cada deploy sem
+# duplicar nem desfazer alterações feitas pelo painel.
+php artisan db:seed --force --no-interaction
+
 exec "$@"

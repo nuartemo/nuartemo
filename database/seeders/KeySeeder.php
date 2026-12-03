@@ -6,8 +6,8 @@ use App\Models\Key;
 use Illuminate\Database\Seeder;
 
 /**
- * Chaves iniciais. O código é o identificador único; rodar de novo
- * atualiza nome e descrição sem duplicar.
+ * Chaves iniciais. Roda a cada deploy: só cria as que ainda não existem
+ * (pelo código), sem sobrescrever edições nem reativar chaves arquivadas.
  */
 class KeySeeder extends Seeder
 {
@@ -22,7 +22,7 @@ class KeySeeder extends Seeder
     public function run(): void
     {
         foreach (self::KEYS as $key) {
-            Key::query()->updateOrCreate(
+            Key::query()->firstOrCreate(
                 ['code' => $key['code']],
                 ['name' => $key['name'], 'description' => $key['description'], 'active' => true],
             );
