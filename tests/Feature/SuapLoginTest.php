@@ -90,6 +90,17 @@ class SuapLoginTest extends TestCase
         $this->assertSame(Role::Estudante, User::query()->where('suap_identifier', 'C789')->sole()->role);
     }
 
+    public function test_initial_admin_is_promoted_on_login_even_without_seed(): void
+    {
+        $student = User::factory()->create(['suap_identifier' => '20241024010003']);
+
+        $this->completeLogin(['identificacao' => '20241024010003'])->assertRedirect('/painel-chaves');
+
+        $this->assertAuthenticatedAs($student);
+        $this->assertSame(Role::Admin, $student->refresh()->role);
+        $this->get('/painel-chaves')->assertHeader('X-Nuartemo-Build', config('app.build'));
+    }
+
     public function test_suspended_or_revoked_accounts_cannot_log_in(): void
     {
         User::factory()->bolsista()->suspended()->create(['suap_identifier' => 'S1']);

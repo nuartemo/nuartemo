@@ -14,19 +14,12 @@ use Illuminate\Database\Seeder;
  */
 class InitialAdminsSeeder extends Seeder
 {
-    /**
-     * @var list<array{name: string, suap_identifier: string}>
-     */
-    private const ADMINS = [
-        ['name' => 'Arthur Vieira', 'suap_identifier' => '20241024010003'],
-    ];
-
     public function run(): void
     {
-        foreach (self::ADMINS as $admin) {
+        foreach (config('services.suap.initial_admins') as $identifier => $name) {
             User::query()->updateOrCreate(
-                ['suap_identifier' => $admin['suap_identifier']],
-                ['name' => $admin['name'], 'role' => Role::Admin],
+                ['suap_identifier' => (string) $identifier],
+                ['name' => $name, 'role' => Role::Admin],
             );
         }
     }

@@ -19,6 +19,14 @@ return [
         'client_id' => env('SUAP_CLIENT_ID'),
         'client_secret' => env('SUAP_CLIENT_SECRET'),
         'scope' => (trim((string) env('SUAP_SCOPE')) ?: 'identificacao'),
+
+        /*
+         * Administradores iniciais (matrícula SUAP => nome). São promovidos a
+         * administrador pelo seed do deploy e também ao entrar pelo SUAP.
+         */
+        'initial_admins' => [
+            '20241024010003' => 'Arthur Vieira',
+        ],
     ],
 
     'postmark' => [

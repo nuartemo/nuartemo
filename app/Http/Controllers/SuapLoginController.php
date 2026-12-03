@@ -118,6 +118,11 @@ class SuapLoginController extends Controller
             ['name' => $this->displayName($profile->json(), $identifier), 'role' => Role::Estudante],
         );
 
+        // Administradores iniciais não dependem do seed ter rodado antes do primeiro login.
+        if (array_key_exists($identifier, config('services.suap.initial_admins')) && $user->role !== Role::Admin) {
+            $user->update(['role' => Role::Admin]);
+        }
+
         if (! $user->hasActiveAccess()) {
             return $this->failed('Seu acesso ao NUARTE está suspenso ou desativado. Procure a coordenação.', $retry);
         }

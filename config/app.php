@@ -16,6 +16,12 @@ return [
     'name' => env('APP_NAME', 'Laravel'),
 
     /*
+     * Identificador do build, enviado no cabeçalho X-Nuartemo-Build para
+     * confirmar de fora qual versão está no ar. Atualize a cada deploy.
+     */
+    'build' => '2026.12.03-1',
+
+    /*
     |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
